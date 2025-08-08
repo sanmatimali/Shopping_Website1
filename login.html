@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    .register-link {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+    .register-link a {
+      color: #007BFF;
+      text-decoration: none;
+    }
+    .register-link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="login-page">
+
+  <div class="container">
+    <form id="login-form" class="login-form">
+      <h1>Log in</h1>
+
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" placeholder="Enter email" required />
+
+      <label for="password">Password</label>
+      <div class="password-field">
+        <input type="password" id="password" name="password" placeholder="Enter password" required />
+        <span id="togglePassword">Show</span>
+      </div>
+
+      <div class="button-wrapper">
+        <button id="login-btn" type="submit">Log in</button>
+      </div>
+
+      <div class="register-link">
+        Don't have an account? <a href="register.html">Register here</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Toggle password visibility
+    document.getElementById("togglePassword").addEventListener("click", function () {
+      const passwordInput = document.getElementById("password");
+      if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        this.textContent = "Hide";
+      } else {
+        passwordInput.type = "password";
+        this.textContent = "Show";
+      }
+    });
+
+    // Handle login
+    document.getElementById("login-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (email && password) {
+        // ✅ Save login state and email
+        localStorage.setItem("isLoggedIn", "true");
+        localStorage.setItem("userEmail", email);
+
+        // ✅ Send local cart to backend
+        const cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+        if (cart.length > 0) {
+          fetch("http://localhost:3000/add-to-cart", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ cart, email })
+          })
+          .then(res => res.text())
+          .then(msg => {
+            console.log(msg);
+            localStorage.removeItem("cart"); // ✅ Clear local cart after syncing
+            proceedRedirect();
+          })
+          .catch(err => {
+            console.error("Cart sync error:", err);
+            alert("Login successful, but failed to sync cart.");
+            proceedRedirect();
+          });
+        } else {
+          proceedRedirect();
+        }
+      } else {
+        alert("Invalid email or password");
+      }
+
+      // ✅ Handle redirect after login
+      function proceedRedirect() {
+        alert("Login Successful!");
+        if (localStorage.getItem("returnToCheckout") === "true") {
+          localStorage.removeItem("returnToCheckout");
+          window.location.href = "address.html";  // Go to checkout
+        } else {
+          window.location.href = "index.html";    // Or home
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>
